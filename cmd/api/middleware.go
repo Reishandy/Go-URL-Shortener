@@ -103,7 +103,6 @@ func (app *application) requestIDAndLog(next http.Handler) http.Handler {
 
 		app.logger.Info("http request",
 			"request_id", reqID,
-			"ip", contextRealIP(r),
 			"method", r.Method,
 			"path", r.URL.Path,
 			"status", status,

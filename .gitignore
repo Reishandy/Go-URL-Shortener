@@ -9,6 +9,7 @@
 *.dll
 *.so
 *.dylib
+*.db
 
 # --- Tests, coverage & profiling ---
 *.test
