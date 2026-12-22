@@ -9,6 +9,8 @@ import (
 	"time"
 )
 
+const handlerTimeoutSecond = 3 * time.Second
+
 // newHTTPServer builds an http.Server with explicit timeouts and signal-bound BaseContext.
 func (app *application) newHTTPServer(ctx context.Context) *http.Server {
 	return &http.Server{

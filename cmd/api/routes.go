@@ -8,18 +8,20 @@ func (app *application) routes() http.Handler {
 
 	mux.HandleFunc("GET /api/v1/healthz", app.healthHandler)
 
-	mux.HandleFunc("GET /api/v1/links", app.listLinkHandler)
-	mux.HandleFunc("GET /api/v1/links/{id}", app.getLinkHandler)
-	mux.HandleFunc("POST /api/v1/links", app.createLinkHandler)
-	mux.HandleFunc("PATCH /api/v1/links/{id}", app.updateLinkHandler)
-	mux.HandleFunc("DELETE /api/v1/links/{id}", app.deleteLinkHandler)
+	mux.HandleFunc("POST /api/v1/auth/login", app.loginHandler)
+	mux.Handle("POST /api/v1/auth/logout", app.authenticate(http.HandlerFunc(app.logoutHandler)))
+
+	mux.Handle("GET /api/v1/links", app.authenticate(http.HandlerFunc(app.listLinkHandler)))
+	mux.Handle("GET /api/v1/links/{id}", app.authenticate(http.HandlerFunc(app.getLinkHandler)))
+	mux.Handle("POST /api/v1/links", app.authenticate(http.HandlerFunc(app.createLinkHandler)))
+	mux.Handle("PATCH /api/v1/links/{id}", app.authenticate(http.HandlerFunc(app.updateLinkHandler)))
+	mux.Handle("DELETE /api/v1/links/{id}", app.authenticate(http.HandlerFunc(app.deleteLinkHandler)))
 
 	mux.HandleFunc("GET /{slug}", app.clickLinkHandler)
 
 	// TODO: Replace with render not found
 	mux.HandleFunc("/", app.notFound)
 
-	// TODO: Auth
 	return chain(
 		mux,
 		app.recoverPanic,

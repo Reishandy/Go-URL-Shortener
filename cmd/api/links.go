@@ -7,19 +7,16 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/Reishandy/Go-URL-Shortener/internal/store"
 	"github.com/Reishandy/Go-URL-Shortener/internal/validate"
 )
 
-const timeoutSecond = 3 * time.Second
-
 // clickLinkHandler handles GET /{slug}.
 func (app *application) clickLinkHandler(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
 
-	ctx, cancel := context.WithTimeout(r.Context(), timeoutSecond)
+	ctx, cancel := context.WithTimeout(r.Context(), handlerTimeoutSecond)
 	defer cancel()
 
 	targetURL, err := app.links.Click(ctx, slug)
@@ -45,7 +42,7 @@ func (app *application) getLinkHandler(w http.ResponseWriter, r *http.Request) {
 		app.notFound(w, r)
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), timeoutSecond)
+	ctx, cancel := context.WithTimeout(r.Context(), handlerTimeoutSecond)
 	defer cancel()
 
 	link, err := app.links.Get(ctx, id)
@@ -66,7 +63,7 @@ func (app *application) getLinkHandler(w http.ResponseWriter, r *http.Request) {
 
 // listLinkHandler handles GET /api/v1/links.
 func (app *application) listLinkHandler(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), timeoutSecond)
+	ctx, cancel := context.WithTimeout(r.Context(), handlerTimeoutSecond)
 	defer cancel()
 
 	links, err := app.links.GetList(ctx)
@@ -110,7 +107,7 @@ func (app *application) createLinkHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), timeoutSecond)
+	ctx, cancel := context.WithTimeout(r.Context(), handlerTimeoutSecond)
 	defer cancel()
 
 	if err := app.links.Create(ctx, link); err != nil {
@@ -150,7 +147,7 @@ func (app *application) updateLinkHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), timeoutSecond)
+	ctx, cancel := context.WithTimeout(r.Context(), handlerTimeoutSecond)
 	defer cancel()
 
 	link, err := app.links.Get(ctx, id)
@@ -217,7 +214,7 @@ func (app *application) deleteLinkHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), timeoutSecond)
+	ctx, cancel := context.WithTimeout(r.Context(), handlerTimeoutSecond)
 	defer cancel()
 
 	if err := app.links.Delete(ctx, id); err != nil {

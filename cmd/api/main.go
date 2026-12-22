@@ -22,6 +22,7 @@ type application struct {
 	logger  *slog.Logger
 	limiter *ipLimiter
 	links   store.LinkStore
+	tokens  store.TokenStore
 }
 
 func main() {
@@ -62,6 +63,7 @@ func run(ctx context.Context, stdout io.Writer, getenv func(string) string) erro
 		logger:  logger,
 		limiter: newIPLimiter(ctx, cfg.rateLimitRPS, cfg.rateLimitBurst),
 		links:   sqlite.NewLinkStore(db),
+		tokens:  sqlite.NewTokenStore(db),
 	}
 
 	return app.serve(ctx)

@@ -1,13 +1,18 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Reishandy/Go-URL-Shortener/internal/auth"
+	"github.com/Reishandy/Go-URL-Shortener/internal/store"
 )
 
 type middleware func(http.Handler) http.Handler
@@ -168,4 +173,39 @@ func (app *application) crossOriginProtection(next http.Handler) http.Handler {
 	return cop.Handler(next)
 }
 
-// TODO: Auth middlewares
+// authenticate resolves an optional Bearer token and attaches the owning user to the request context.
+func (app *application) authenticate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Prevent shared caches from serving an authenticated response to another caller.
+		w.Header().Add("Vary", "Authorization")
+
+		header := r.Header.Get("Authorization")
+
+		// TODO: Support httpOnly
+		scheme, token, ok := strings.Cut(header, " ")
+		if !ok || !strings.EqualFold(scheme, "Bearer") || strings.TrimSpace(token) == "" {
+			app.unauthorized(w, r, "invalid or missing authentication token")
+			return
+		}
+
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+
+		ok, err := app.tokens.Verify(ctx, auth.HashToken(strings.TrimSpace(token)))
+		if err != nil {
+			if errors.Is(err, store.ErrNotFound) {
+				app.unauthorized(w, r, "invalid or expired authentication token")
+				return
+			}
+
+			app.serverError(w, r, err)
+			return
+		}
+		if !ok {
+			app.unauthorized(w, r, "invalid or expired authentication token")
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // config holds runtime settings loaded from environment variables.
@@ -16,6 +17,8 @@ type config struct {
 	rateLimitRPS     float64
 	rateLimitBurst   int
 	rateLimitEnabled bool
+	adminPassword    string
+	tokenExpiryHours time.Duration
 }
 
 // loadConfig reads environment variables via getenv and validates required defaults.
@@ -28,6 +31,8 @@ func loadConfig(getenv func(string) string) (config, error) {
 		rateLimitRPS:     10,
 		rateLimitBurst:   20,
 		rateLimitEnabled: true,
+		adminPassword:    "",
+		tokenExpiryHours: 24 * time.Hour,
 	}
 
 	switch cfg.env {
@@ -78,6 +83,22 @@ func loadConfig(getenv func(string) string) (config, error) {
 		}
 
 		cfg.rateLimitEnabled = v
+	}
+
+	adminPassword := strings.TrimSpace(getenv("API_ADMIN_PASSWORD"))
+
+	if adminPassword == "" {
+		return config{}, fmt.Errorf("API_ADMIN_PASSWORD must be provided")
+	}
+	cfg.adminPassword = adminPassword
+
+	if raw := strings.TrimSpace(getenv("API_TOKEN_EXPIRY_HOURS")); raw != "" {
+		v, err := strconv.Atoi(raw)
+		if err != nil || v < 1 {
+			return config{}, fmt.Errorf("invalid API_TOKEN_EXPIRY_HOURS %q", raw)
+		}
+
+		cfg.tokenExpiryHours = time.Duration(v) * time.Hour
 	}
 
 	return cfg, nil
