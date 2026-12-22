@@ -8,18 +8,19 @@ A simple URL shortener written in Go.
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| `GET` | `/` | Public | Renders the HTML home page. |
+| `GET` | `/` | Public | Renders the login screen or, when authenticated via session cookie, the link management UI. |
+| `GET` | `/static/*` | Public | Serves embedded CSS and JS assets. |
 | `GET` | `/{slug}` | Public | Redirects (`302 Found`) to the link's target URL and increments its click count, or renders the HTML 404 page if not found. |
 
 ### API
 
-Protected endpoints require `Authorization: Bearer <token>`.
+Protected endpoints accept either `Authorization: Bearer <token>` or the `HttpOnly` `session_token` cookie.
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/healthz` | Public | Returns service status, environment, and version. |
-| `POST` | `/api/v1/auth/login` | Public | Exchanges `API_ADMIN_PASSWORD` for a bearer token. |
-| `POST` | `/api/v1/auth/logout` | Bearer | Revokes the current bearer token. |
+| `POST` | `/api/v1/auth/login` | Public | Exchanges `API_ADMIN_PASSWORD` for a token (returned as JSON and set as an `HttpOnly` cookie). |
+| `POST` | `/api/v1/auth/logout` | Token / Cookie | Revokes the current token and clears the session cookie. |
 | `GET` | `/api/v1/links` | Bearer | Lists all shortened links. |
 | `GET` | `/api/v1/links/{id}` | Bearer | Retrieves a single link by ID. |
 | `POST` | `/api/v1/links` | Bearer | Creates a new shortened link. |

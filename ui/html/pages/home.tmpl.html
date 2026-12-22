@@ -1,6 +1,90 @@
-{{define "title"}}Home{{end}}
+{{define "title"}}Simple URL Shortener{{end}}
 
 {{define "main"}}
-    <h1>URL Shortener</h1>
-    <p>Welcome! Frontend coming soon.</p>
+    <div id="app" data-authenticated="{{if .Authenticated}}true{{else}}false{{end}}">
+        <section id="login-view" class="login-view"{{if .Authenticated}} hidden{{end}}>
+            <div class="login-box">
+                <h1>Simple URL Shortener</h1>
+                <form id="login-form" class="login-form" novalidate>
+                    <input
+                        id="login-password"
+                        name="password"
+                        type="password"
+                        placeholder="Password"
+                        autocomplete="current-password"
+                        aria-label="Password"
+                        required
+                        autofocus
+                    />
+                    <button type="submit" class="btn-primary">Sign in</button>
+                </form>
+                <p id="login-error" class="form-error" role="alert" hidden></p>
+            </div>
+        </section>
+
+        <div id="dashboard-view" class="dashboard"{{if not .Authenticated}} hidden{{end}}>
+            <header class="app-header">
+                <h1>Simple URL Shortener</h1>
+                <button id="logout-btn" type="button" class="text-btn">Log out</button>
+            </header>
+
+            <section class="panel" aria-labelledby="new-link-heading">
+                <h2 id="new-link-heading" class="label">New link</h2>
+                <form id="create-form" class="link-form" novalidate>
+                    <div class="field">
+                        <label for="create-target">Target URL</label>
+                        <input
+                            id="create-target"
+                            name="target_url"
+                            type="url"
+                            placeholder="https://example.com/long-url"
+                            required
+                        />
+                    </div>
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="create-slug">Slug</label>
+                            <input
+                                id="create-slug"
+                                name="slug"
+                                type="text"
+                                placeholder="my-slug"
+                                maxlength="64"
+                                autocomplete="off"
+                                required
+                            />
+                        </div>
+                        <div class="field">
+                            <label for="create-title">Title <span class="muted">(optional)</span></label>
+                            <input
+                                id="create-title"
+                                name="title"
+                                type="text"
+                                placeholder="Optional title"
+                                maxlength="128"
+                                autocomplete="off"
+                            />
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">Create link</button>
+                        <p id="create-error" class="form-error" role="alert" hidden></p>
+                    </div>
+                </form>
+            </section>
+
+            <section class="panel" aria-labelledby="links-heading">
+                <div class="panel-head">
+                    <h2 id="links-heading" class="label">Links</h2>
+                    <span id="links-count" class="meta"></span>
+                </div>
+                <p id="links-status" class="muted" hidden></p>
+                <ul id="links-list" class="link-list"></ul>
+            </section>
+        </div>
+    </div>
+{{end}}
+
+{{define "scripts"}}
+    <script src="/static/app.js" defer></script>
 {{end}}

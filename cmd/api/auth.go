@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/Reishandy/Go-URL-Shortener/internal/auth"
@@ -13,7 +12,8 @@ import (
 	"github.com/Reishandy/Go-URL-Shortener/internal/validate"
 )
 
-// loginHandler handles POST /api/v1/auth/login, verifying password and minting a 24h bearer token.
+// loginHandler handles POST /api/v1/auth/login, verifying the password, minting a token,
+// setting the HttpOnly session cookie, and returning the token payload as JSON.
 func (app *application) loginHandler(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Password string `json:"password"`
@@ -48,7 +48,10 @@ func (app *application) loginHandler(w http.ResponseWriter, r *http.Request) {
 		ExpiresAt: expiresAt,
 	}); err != nil {
 		app.serverError(w, r, err)
+		return
 	}
+
+	app.setSessionCookie(w, plaintext, expiresAt)
 
 	payload := envelope{
 		"token":      plaintext,
@@ -59,18 +62,24 @@ func (app *application) loginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// logoutHandler handles POST /apu/v1/auth/logout, revoking the caller's current bearer token.
+// logoutHandler handles POST /api/v1/auth/logout, revoking the caller's current token
+// and clearing the HttpOnly session cookie.
 func (app *application) logoutHandler(w http.ResponseWriter, r *http.Request) {
-	// TODO: Check httpOnly
-	_, token, _ := strings.Cut(r.Header.Get("Authorization"), " ")
+	token, ok := extractRequestToken(r)
+	if !ok {
+		app.clearSessionCookie(w)
+		app.unauthorized(w, r, "invalid or missing authentication token")
+		return
+	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), handlerTimeoutSecond)
 	defer cancel()
 
-	if err := app.tokens.DeleteByHash(ctx, auth.HashToken(strings.TrimSpace(token))); err != nil {
+	if err := app.tokens.DeleteByHash(ctx, auth.HashToken(token)); err != nil {
 		app.serverError(w, r, err)
 		return
 	}
 
+	app.clearSessionCookie(w)
 	w.WriteHeader(http.StatusNoContent)
 }

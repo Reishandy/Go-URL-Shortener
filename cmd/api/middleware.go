@@ -3,16 +3,12 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"slices"
 	"strings"
 	"time"
-
-	"github.com/Reishandy/Go-URL-Shortener/internal/auth"
-	"github.com/Reishandy/Go-URL-Shortener/internal/store"
 )
 
 type middleware func(http.Handler) http.Handler
@@ -124,7 +120,11 @@ func (app *application) securityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		} else {
+			h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; form-action 'self'; base-uri 'self'; frame-ancestors 'none'")
+		}
 		h.Set("Cache-Control", "no-store")
 
 		next.ServeHTTP(w, r)
@@ -173,35 +173,28 @@ func (app *application) crossOriginProtection(next http.Handler) http.Handler {
 	return cop.Handler(next)
 }
 
-// authenticate resolves an optional Bearer token and attaches the owning user to the request context.
+// authenticate verifies a Bearer token or HttpOnly session cookie on protected routes.
 func (app *application) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Prevent shared caches from serving an authenticated response to another caller.
 		w.Header().Add("Vary", "Authorization")
+		w.Header().Add("Vary", "Cookie")
 
-		header := r.Header.Get("Authorization")
-
-		// TODO: Support httpOnly
-		scheme, token, ok := strings.Cut(header, " ")
-		if !ok || !strings.EqualFold(scheme, "Bearer") || strings.TrimSpace(token) == "" {
+		token, ok := extractRequestToken(r)
+		if !ok {
 			app.unauthorized(w, r, "invalid or missing authentication token")
 			return
 		}
 
-		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), handlerTimeoutSecond)
 		defer cancel()
 
-		ok, err := app.tokens.Verify(ctx, auth.HashToken(strings.TrimSpace(token)))
+		valid, err := app.verifySessionToken(ctx, token)
 		if err != nil {
-			if errors.Is(err, store.ErrNotFound) {
-				app.unauthorized(w, r, "invalid or expired authentication token")
-				return
-			}
-
 			app.serverError(w, r, err)
 			return
 		}
-		if !ok {
+		if !valid {
 			app.unauthorized(w, r, "invalid or expired authentication token")
 			return
 		}

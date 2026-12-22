@@ -17,13 +17,12 @@ func (app *application) routes() http.Handler {
 	mux.Handle("PATCH /api/v1/links/{id}", app.authenticate(http.HandlerFunc(app.updateLinkHandler)))
 	mux.Handle("DELETE /api/v1/links/{id}", app.authenticate(http.HandlerFunc(app.deleteLinkHandler)))
 
-	// GET /{$} matches only the exact root path so it does not swallow other routes.
+	mux.HandleFunc("GET /static/", app.staticHandler)
 	mux.HandleFunc("GET /{$}", app.homeHandler)
 
-	// GET /{slug} matches single-segment short links.
 	mux.HandleFunc("GET /{slug}", app.clickLinkHandler)
 
-	// Catch-all returns the HTML 404 page for unmatched paths; API handlers emit JSON 404s directly.
+	// Catch-all returns the HTML 404 page for unmatched paths.
 	mux.HandleFunc("/", app.renderNotFound)
 
 	return chain(
