@@ -7,18 +7,22 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"runtime/debug"
+	"strings"
 	"syscall"
 
 	"github.com/Reishandy/Go-URL-Shortener/internal/store"
 	"github.com/Reishandy/Go-URL-Shortener/internal/store/sqlite"
 )
 
-// TODO: Replace with git tag versioning
-const version = "1.0.0"
+// version is set at build time via -ldflags "-X main.version=...".
+// When unset, buildVersion falls back to Go's embedded VCS build info.
+var version string
 
 // application holds shared dependencies injected into HTTP handlers.
 type application struct {
 	cfg     config
+	version string
 	logger  *slog.Logger
 	limiter *ipLimiter
 	links   store.LinkStore
@@ -60,6 +64,7 @@ func run(ctx context.Context, stdout io.Writer, getenv func(string) string) erro
 
 	app := &application{
 		cfg:     cfg,
+		version: buildVersion(),
 		logger:  logger,
 		limiter: newIPLimiter(ctx, cfg.rateLimitRPS, cfg.rateLimitBurst),
 		links:   sqlite.NewLinkStore(db),
@@ -67,4 +72,43 @@ func run(ctx context.Context, stdout io.Writer, getenv func(string) string) erro
 	}
 
 	return app.serve(ctx)
+}
+
+// buildVersion sets build version from -ldflags "-X main.version=...".
+func buildVersion() string {
+	if v := strings.TrimSpace(version); v != "" {
+		return v
+	}
+
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return "dev"
+	}
+
+	if info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+
+	var rev string
+	var modified bool
+	for _, s := range info.Settings {
+		switch s.Key {
+		case "vcs.revision":
+			rev = s.Value
+		case "vcs.modified":
+			modified = s.Value == "true"
+		}
+	}
+
+	if rev != "" {
+		if len(rev) > 7 {
+			rev = rev[:7]
+		}
+		if modified {
+			rev += "-dirty"
+		}
+		return rev
+	}
+
+	return "dev"
 }

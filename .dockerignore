@@ -1,0 +1,16 @@
+.git
+.gitignore
+.github
+.env
+.env.*
+.DS_Store
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+bin/
+dist/
+tmp/
+README.md

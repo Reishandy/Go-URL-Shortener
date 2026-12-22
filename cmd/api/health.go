@@ -7,7 +7,7 @@ func (app *application) healthHandler(w http.ResponseWriter, r *http.Request) {
 	payload := envelope{
 		"status":      "available",
 		"environment": app.cfg.env,
-		"version":     version,
+		"version":     app.version,
 	}
 
 	if err := app.writeJSON(w, http.StatusOK, payload, nil); err != nil {
