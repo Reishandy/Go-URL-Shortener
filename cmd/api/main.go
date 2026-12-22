@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"html/template"
 	"io"
 	"log/slog"
 	"os"
@@ -21,12 +22,13 @@ var version string
 
 // application holds shared dependencies injected into HTTP handlers.
 type application struct {
-	cfg     config
-	version string
-	logger  *slog.Logger
-	limiter *ipLimiter
-	links   store.LinkStore
-	tokens  store.TokenStore
+	cfg       config
+	version   string
+	logger    *slog.Logger
+	limiter   *ipLimiter
+	links     store.LinkStore
+	tokens    store.TokenStore
+	templates map[string]*template.Template
 }
 
 func main() {
@@ -62,13 +64,19 @@ func run(ctx context.Context, stdout io.Writer, getenv func(string) string) erro
 	}
 	defer db.Close()
 
+	templates, err := newTemplateCache()
+	if err != nil {
+		return fmt.Errorf("init templates: %w", err)
+	}
+
 	app := &application{
-		cfg:     cfg,
-		version: buildVersion(),
-		logger:  logger,
-		limiter: newIPLimiter(ctx, cfg.rateLimitRPS, cfg.rateLimitBurst),
-		links:   sqlite.NewLinkStore(db),
-		tokens:  sqlite.NewTokenStore(db),
+		cfg:       cfg,
+		version:   buildVersion(),
+		logger:    logger,
+		limiter:   newIPLimiter(ctx, cfg.rateLimitRPS, cfg.rateLimitBurst),
+		links:     sqlite.NewLinkStore(db),
+		tokens:    sqlite.NewTokenStore(db),
+		templates: templates,
 	}
 
 	return app.serve(ctx)

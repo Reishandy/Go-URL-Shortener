@@ -2,6 +2,32 @@
 
 A simple URL shortener written in Go.
 
+## Endpoints
+
+### Web & Redirect
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/` | Public | Renders the HTML home page. |
+| `GET` | `/{slug}` | Public | Redirects (`302 Found`) to the link's target URL and increments its click count, or renders the HTML 404 page if not found. |
+
+### API
+
+Protected endpoints require `Authorization: Bearer <token>`.
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/healthz` | Public | Returns service status, environment, and version. |
+| `POST` | `/api/v1/auth/login` | Public | Exchanges `API_ADMIN_PASSWORD` for a bearer token. |
+| `POST` | `/api/v1/auth/logout` | Bearer | Revokes the current bearer token. |
+| `GET` | `/api/v1/links` | Bearer | Lists all shortened links. |
+| `GET` | `/api/v1/links/{id}` | Bearer | Retrieves a single link by ID. |
+| `POST` | `/api/v1/links` | Bearer | Creates a new shortened link. |
+| `PATCH` | `/api/v1/links/{id}` | Bearer | Updates an existing link (supports optional `version` conflict check). |
+| `DELETE` | `/api/v1/links/{id}` | Bearer | Deletes a link by ID. |
+
+> **Error responses:** Matched API endpoints return structured JSON errors (including `404` when a resource ID is not found). Unmatched routes and unknown short-link slugs render the HTML `404` page.
+
 ## Deployment
 
 ### Docker
@@ -56,7 +82,3 @@ API_DB_PATH=./data/links.db \
 | `API_RATE_LIMIT_RPS` | `10` | Requests per second allowed per IP. |
 | `API_RATE_LIMIT_BURST` | `20` | Burst size allowed per IP. |
 | `API_TOKEN_EXPIRY_HOURS` | `24` | Lifetime of auth tokens in hours. |
-
-### Health check
-
-`GET /api/v1/healthz` returns service status, environment, and version.

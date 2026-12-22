@@ -12,6 +12,18 @@ import (
 	"github.com/Reishandy/Go-URL-Shortener/internal/validate"
 )
 
+// reservedSlugs protects top-level HTTP route prefixes from being claimed as short links.
+var reservedSlugs = map[string]struct{}{
+	"api":    {},
+	"static": {},
+}
+
+// isReservedSlug reports whether slug conflicts with a reserved top-level route prefix.
+func isReservedSlug(slug string) bool {
+	_, reserved := reservedSlugs[strings.ToLower(slug)]
+	return reserved
+}
+
 // clickLinkHandler handles GET /{slug}.
 func (app *application) clickLinkHandler(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
@@ -22,8 +34,7 @@ func (app *application) clickLinkHandler(w http.ResponseWriter, r *http.Request)
 	targetURL, err := app.links.Click(ctx, slug)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
-			// TODO: Replace with render not found
-			app.notFound(w, r)
+			app.renderNotFound(w, r)
 			return
 		}
 
@@ -88,12 +99,6 @@ func (app *application) createLinkHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	// TODO: Check if actually works
-	if input.Slug == "api" {
-		app.conflict(w, r, "slug taken")
-		return
-	}
-
 	link := &store.Link{
 		Slug:      strings.TrimSpace(input.Slug),
 		TargetURL: strings.TrimSpace(input.TargetURL),
@@ -104,6 +109,11 @@ func (app *application) createLinkHandler(w http.ResponseWriter, r *http.Request
 	store.ValidateLink(v, link)
 	if !v.Valid() {
 		app.failedValidation(w, r, v.Errors)
+		return
+	}
+
+	if isReservedSlug(link.Slug) {
+		app.conflict(w, r, "slug taken")
 		return
 	}
 
@@ -178,6 +188,11 @@ func (app *application) updateLinkHandler(w http.ResponseWriter, r *http.Request
 	}
 	if !v.Valid() {
 		app.failedValidation(w, r, v.Errors)
+		return
+	}
+
+	if isReservedSlug(link.Slug) {
+		app.conflict(w, r, "slug taken")
 		return
 	}
 
