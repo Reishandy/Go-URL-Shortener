@@ -416,10 +416,6 @@ dl.rows dd {
   line-height: 1.5;
 }
 
-.notfound .home-link {
-  margin-top: var(--s5);
-}
-
 @media (max-width: 520px) {
   .dashboard { padding: var(--s6) 0 var(--s7); }
   .panel { padding: var(--s6) 0; }
