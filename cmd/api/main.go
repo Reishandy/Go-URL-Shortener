@@ -8,6 +8,9 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+
+	"github.com/Reishandy/Go-URL-Shortener/internal/store"
+	"github.com/Reishandy/Go-URL-Shortener/internal/store/sqlite"
 )
 
 // TODO: Replace with git tag versioning
@@ -18,6 +21,7 @@ type application struct {
 	cfg     config
 	logger  *slog.Logger
 	limiter *ipLimiter
+	links   store.LinkStore
 }
 
 func main() {
@@ -47,12 +51,17 @@ func run(ctx context.Context, stdout io.Writer, getenv func(string) string) erro
 
 	logger := slog.New(handler)
 
-	// TODO: Init DB
+	db, err := sqlite.Open(ctx, cfg.dbPath)
+	if err != nil {
+		return fmt.Errorf("init database: %w", err)
+	}
+	defer db.Close()
 
 	app := &application{
 		cfg:     cfg,
 		logger:  logger,
 		limiter: newIPLimiter(ctx, cfg.rateLimitRPS, cfg.rateLimitBurst),
+		links:   sqlite.NewLinkStore(db),
 	}
 
 	return app.serve(ctx)
