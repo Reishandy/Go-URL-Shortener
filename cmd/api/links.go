@@ -51,6 +51,7 @@ func (app *application) getLinkHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := parseIDParam(r)
 	if !ok {
 		app.notFound(w, r)
+		return
 	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), handlerTimeoutSecond)
@@ -131,7 +132,7 @@ func (app *application) createLinkHandler(w http.ResponseWriter, r *http.Request
 	}
 
 	headers := http.Header{
-		"Location": []string{fmt.Sprintf("/v1/links/%d", link.ID)},
+		"Location": []string{fmt.Sprintf("/api/v1/links/%d", link.ID)},
 	}
 	if err := app.writeJSON(w, http.StatusCreated, envelope{"link": link}, headers); err != nil {
 		app.serverError(w, r, err)

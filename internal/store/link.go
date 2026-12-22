@@ -32,7 +32,7 @@ type LinkStore interface {
 
 // ValidateLink enforces domain-level constraints on link fields.
 func ValidateLink(v *validate.Validator, link *Link) {
-	v.Check(validate.MaxRunes(link.Title, 128), "title", "must not exceed 120 characters")
+	v.Check(validate.MaxRunes(link.Title, 128), "title", "must not exceed 128 characters")
 
 	v.Check(validate.NotBlank(link.Slug), "slug", "must be provided")
 	v.Check(validate.ValidSlug(link.Slug), "slug", "must only contain alphanumeric, '-', and '_' characters")

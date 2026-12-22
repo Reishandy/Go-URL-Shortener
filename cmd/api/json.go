@@ -66,7 +66,7 @@ func (app *application) readJSON(w http.ResponseWriter, r *http.Request, dst any
 	}
 
 	if maxErr, ok := errors.AsType[*http.MaxBytesError](err); ok {
-		return fmt.Errorf("%w: body must be larger than %d bytes", errPayloadTooLarge, maxErr.Limit)
+		return fmt.Errorf("%w: body must not be larger than %d bytes", errPayloadTooLarge, maxErr.Limit)
 	}
 
 	if errors.Is(err, io.EOF) {

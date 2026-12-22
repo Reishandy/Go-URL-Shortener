@@ -212,14 +212,14 @@ func (s *LinkStore) Update(ctx context.Context, link *store.Link) error {
 		link.ID,
 		link.Version,
 	).Scan(&link.Version)
-	if errors.Is(err, sql.ErrNoRows) {
+	if err != nil {
 		if isUniqueConstraint(err) {
 			return store.ErrSlugTaken
 		}
+		if errors.Is(err, sql.ErrNoRows) {
+			return store.ErrEditConflict
+		}
 
-		return store.ErrEditConflict
-	}
-	if err != nil {
 		return err
 	}
 

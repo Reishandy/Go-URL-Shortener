@@ -2,7 +2,7 @@ package main
 
 import "net/http"
 
-// healthHandler handles GET /v1/health and returns service metadata as JSON.
+// healthHandler handles GET /api/v1/healthz and returns service metadata as JSON.
 func (app *application) healthHandler(w http.ResponseWriter, r *http.Request) {
 	payload := envelope{
 		"status":      "available",

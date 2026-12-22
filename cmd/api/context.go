@@ -34,5 +34,3 @@ func contextRealIP(r *http.Request) string {
 	ip, _ := r.Context().Value(realIPContextKey).(string)
 	return ip
 }
-
-// TODO: withUser
